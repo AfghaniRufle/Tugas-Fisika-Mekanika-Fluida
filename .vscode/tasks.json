@@ -1,0 +1,21 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Jalankan dashboard Streamlit",
+      "type": "shell",
+      "command": "python -m streamlit run src/main_simulasi.py",
+      "group": { "kind": "build", "isDefault": true },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "Jalankan tes (pytest)",
+      "type": "shell",
+      "command": "python -m pytest src/main_simulasi.py -v",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    }
+  ]
+}
