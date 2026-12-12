@@ -1,0 +1,78 @@
+Bagian awal
+Judul, abstrak, dan kata kunci
+- Judul penelitian
+- Abstrak
+- Kata kunci (3–5 kata)
+
+
+BAB I
+PENDAHULUAN
+
+1.1 Latar Belakang
+
+1.2 Rumusan Masalah
+
+1.3 Tujuan Penelitian
+
+1.4 Manfaat Penelitian (opsional)
+
+
+BAB II
+LANDASAN TEORI
+
+2.1 Konsep Dinamika Rotasi
+
+2.2 Fenomena yang Diteliti (misalnya Bandul Fisika)
+
+2.3 Persamaan Matematis dan Derivasi
+
+2.4 Teorema Sumbu Sejajar
+
+2.5 Penelitian Terdahulu
+
+
+BAB III
+METODOLOGI PENELITIAN
+
+3.1 Jenis dan Pendekatan Penelitian
+
+3.2 Perangkat Lunak dan Instrumen Simulasi
+
+3.3 Pemodelan Matematis
+
+3.4 Parameter dan Variabel Simulasi
+
+3.5 Prosedur Simulasi Phyron
+
+3.6 Pengolahan Data Menggunakan GNUplot
+
+3.7 Metode Validasi dan Perbandingan Data
+
+
+BAB IV
+HASIL DAN PEMBAHASAN
+
+4.1 Hasil Pemodelan dan Simulasi
+
+4.2 Hasil Simulasi Phyron
+
+4.3 Grafik Hasil Simulasi GNUplot
+
+4.4 Perbandingan dengan Hasil Teoretis
+
+4.5 Perbandingan dengan Data Eksperimen Jurnal
+
+4.6 Analisis Galat dan Pembahasan
+
+
+BAB V
+PENUTUP
+
+5.1 Kesimpulan
+
+5.2 Saran
+
+
+Bagian akhir
+- Daftar Pustaka
+- Lampiran
