@@ -1,0 +1,456 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{url}
+\usepackage{hyperref}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Pemodelan dan Validasi Viskometer Bola Jatuh: Koreksi Oseen dan Dinding terhadap Hukum Stokes}
+
+\author{
+\IEEEauthorblockN{1\textsuperscript{st} Muhammad Afghani Rizky Fauzy}
+\IEEEauthorblockA{\textit{Student of Department of Instrumentation Engineering} \\
+\textit{Faculty of Vocational Studies} \\
+\textit{Institut Teknologi Sepuluh Nopember} \\
+Surabaya, Indonesia \\
+delta.sukandar@gmail.com}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Sadewa Putra Subekti}
+\IEEEauthorblockA{\textit{Student of Department of Instrumentation Engineering} \\
+\textit{Faculty of Vocational Studies} \\
+\textit{Institut Teknologi Sepuluh Nopember} \\
+Surabaya, Indonesia \\
+Sadewaaaa76@gmail.com}
+}
+
+\maketitle
+
+\begin{abstract}
+Penelitian ini membandingkan tiga model untuk memprediksi kecepatan terminal bola baja yang jatuh dalam silicone oil, yaitu model Stokes, Stokes--Oseen, dan Stokes--Oseen dengan koreksi dinding berbentuk deret Fax\'{e}n. Ketiga model dirumuskan dari keseimbangan gaya pada keadaan tunak dan diimplementasikan menggunakan Python. Prediksi dibandingkan dengan data eksperimen untuk variasi diameter bola dan diameter tabung. Parameter rapat massa diestimasi dari data acuan, sedangkan viskositas dinamis dikalibrasi pada satu titik sehingga validasi bersifat semi-independen. Pada 17 titik non-kalibrasi, model dengan koreksi dinding menghasilkan RMSE gabungan 0,0387~m/s dan MAPE 17,8\%, lebih rendah daripada model Stokes--Oseen (RMSE 0,204~m/s; MAPE 200,8\%) dan Stokes (RMSE 0,719~m/s; MAPE 490,6\%). Hasil ini menunjukkan perbaikan kesesuaian pada data yang diuji, tetapi keterbatasan ekspansi Oseen dan Fax\'{e}n tetap perlu diperhatikan pada bilangan Reynolds dan rasio diameter besar. Model dipetakan sebagai fungsi transfer viskometer bola jatuh, sehingga galat Model 1 (Stokes) sama dengan galat pembacaan viskositas oleh instrumen Stokes murni. Implementasi diverifikasi silang antara Python dan MATLAB dengan selisih nol hingga 17 digit signifikan.
+\end{abstract}
+
+\begin{IEEEkeywords}
+kecepatan terminal, viskometer bola jatuh, Hukum Stokes, koreksi Oseen, koreksi Fax\'{e}n.
+\end{IEEEkeywords}
+
+\section{Pendahuluan}
+
+\subsection{Latar Belakang}
+
+Gerak benda yang jatuh dalam fluida kental merupakan persoalan mendasar dalam mekanika fluida yang penerapannya meluas ke berbagai bidang rekayasa. Pada kasus bola yang dijatuhkan dalam cairan kental, gaya berat dikurangi gaya apung dilawan oleh hambatan viskos hingga tercapai kecepatan terminal. Hukum Stokes menyatakan hubungan sederhana antara kecepatan terminal dengan viskositas fluida, ukuran bola, dan selisih rapat massa. Prinsip ini digunakan pada viskometer bola jatuh~\cite{singh2012} komersial untuk menguji produk minyak bumi, farmasi, kaca silikat, dan produk pangan, serta memodelkan sedimentasi partikel dan gerak mikroorganisme.
+
+Namun, Hukum Stokes bersifat ideal dan hanya menghasilkan prediksi akurat apabila syarat aliran laminar, tanpa efek inersia (bilangan Reynolds mendekati nol), partikel bulat halus, dan fluida tak terbatas terpenuhi. Untuk menjaga galat di bawah sekitar 10\%, kecepatan jatuh harus dibatasi sehingga $Re < 1$. Pada eksperimen nyata, bola jatuh di dalam tabung berdiameter terbatas sehingga dinding tabung menambah hambatan hidrodinamika~\cite{stokes1851}. Fax\'{e}n memperluas penyelesaian persamaan Oseen untuk memperoleh koreksi dinding bagi bola yang jatuh di sepanjang sumbu tabung~\cite{stokes1851}. Ketika diameter bola membesar terhadap tabung dan kecepatannya meningkat, dua asumsi ideal Stokes tidak lagi terpenuhi sehingga prediksinya menyimpang jauh dari hasil eksperimen.
+
+Penelitian ini memfokuskan evaluasi pada batas kelayakan Hukum Stokes dengan membandingkannya terhadap dua model yang lebih lengkap: model Stokes--Oseen (koreksi inersia) dan model Stokes--Oseen dengan koreksi dinding Fax\'{e}n. Ketiga model diimplementasikan dalam Python, divalidasi terhadap data eksperimen kecepatan terminal bola baja dalam silicone oil untuk berbagai diameter bola dan tabung~\cite{singh2012}, serta disajikan dalam bentuk dashboard interaktif agar pengguna dapat mengubah parameter fisis dan mengamati perbandingan model secara langsung.
+
+\subsection{Rumusan Masalah dan Tujuan}
+
+Berdasarkan latar belakang tersebut, penelitian ini menjawab empat rumusan masalah: (1)~bagaimana memodelkan kecepatan terminal bola jatuh dalam fluida viskos menggunakan model Stokes, Stokes--Oseen, dan Stokes--Oseen dengan koreksi dinding; (2)~seberapa akurat prediksi ketiga model dibandingkan data eksperimen untuk berbagai diameter bola dan tabung; (3)~pada kondisi apa model Stokes mengalami penyimpangan signifikan serta seberapa besar perbaikan dari koreksi inersia dan dinding; dan (4)~bagaimana mengimplementasikan ketiga model dalam dashboard interaktif berbasis Python.
+
+Tujuan penelitian ini adalah merumuskan dan mengimplementasikan ketiga model keadaan tunak tersebut, memvalidasi keluarannya terhadap data eksperimen menggunakan selisih, galat relatif, RMSE, dan MAPE, mengidentifikasi batas kelayakan Hukum Stokes, serta membangun dashboard interaktif untuk simulasi dan validasi.
+
+\subsection{Kontribusi dan Batasan Penelitian}
+
+Secara akademik dan praktis, studi ini menyediakan pembandingan kuantitatif yang transparan antara Hukum Stokes dan model berkoreksi sebagai referensi pembelajaran mekanika fluida maupun alat bantu perancangan awal praktikum viskometer bola jatuh. Secara metodologis, studi ini menunjukkan pengelolaan parameter tak terukur melalui hitung balik dan kalibrasi satu titik.
+
+Batasan penelitian meliputi: (a)~aliran dianggap tunak dengan bola tegar, bulat, halus yang jatuh tepat di sumbu tabung vertikal berisi fluida Newtonian isotermal; (b)~model dibatasi pada formulasi Stokes, Stokes--Oseen, dan deret Fax\'{e}n; (c)~data validasi berasal dari makalah acuan~\cite{singh2012} untuk bola baja dalam silicone oil pada diameter tabung $D = 40$; $30$; dan $16{,}5$~mm; (d)~karena rapat massa dan viskositas tidak dilaporkan eksplisit pada acuan, rapat massa diestimasi dari tabel dan viskositas dikalibrasi sehingga validasi bersifat semi-independen; serta (e)~bilangan Reynolds ($Re$) dan rasio diameter ($\lambda = d/D$) dicantumkan sebagai variabel latar belakang. Studi ini juga memetakan model sebagai fungsi transfer viskometer bola jatuh dan mengevaluasi galat pembacaan viskositasnya. (f)~penelitian tidak membangun perangkat sensor; aspek instrumentasi dibahas pada tingkat pemodelan, galat pembacaan, dan ketidakpastian.
+
+\section{Landasan Teori}
+
+\subsection{Sifat Fluida dan Bilangan Reynolds}
+
+Pada fluida Newtonian, tegangan geser $\tau$~(Pa) berbanding lurus dengan gradien kecepatan $du/dy$~(s$^{-1}$) melalui viskositas dinamis $\mu$~(Pa·s):
+\begin{equation}
+\tau = \mu \frac{du}{dy}
+\label{eq:newton}
+\end{equation}
+
+Perbandingan antara gaya inersia dan gaya viskos pada aliran di sekitar bola dinyatakan oleh bilangan Reynolds $Re$, dengan $\rho_f$ rapat massa fluida~(kg/m$^3$), $v$ kecepatan relatif bola~(m/s), dan $d$ diameter bola~(m):
+\begin{equation}
+Re = \frac{\rho_f \cdot v \cdot d}{\mu}
+\label{eq:re}
+\end{equation}
+
+\subsection{Gaya pada Bola dan Kecepatan Terminal}
+
+Bola berdiameter $d$ dan rapat massa $\rho_s$ yang jatuh vertikal dalam fluida mengalami gaya berat $W = (\pi d^3 \rho_s g)/6$, gaya apung Archimedes $F_b = (\pi d^3 \rho_f g)/6$, dan gaya hambat $F_D$. Selisih gaya berat dan apung menjadi gaya penggerak efektif:
+\begin{equation}
+W - F_b = \frac{\pi d^3 (\rho_s - \rho_f) g}{6}
+\label{eq:netforce}
+\end{equation}
+
+Saat mencapai keadaan tunak ($dv/dt = 0$), berlaku $F_D(v_t) = W - F_b$. Dengan koefisien hambat $C_D$ dan luas penampang $A = \pi d^2 / 4$, bentuk umum kecepatan terminal $v_t$ adalah:
+\begin{equation}
+v_t = \sqrt{\frac{4 g d (\rho_s - \rho_f)}{3 \rho_f C_D}}
+\label{eq:vtgeneral}
+\end{equation}
+
+\subsection{Hukum Stokes, Koreksi Oseen, dan Koreksi Dinding}
+
+\begin{enumerate}
+\item \textbf{Model 1 (Stokes):} Untuk $Re \ll 1$ pada fluida tak terbatas, suku konvektif persamaan Navier--Stokes diabaikan sehingga gaya hambat menjadi $F_D = 3\pi \mu d v$ ($C_D = 24/Re$)~\cite{stokes1851}. Kecepatan terminal Stokes dirumuskan sebagai:
+\begin{equation}
+v_S = \frac{g d^2 (\rho_s - \rho_f)}{18 \mu}
+\label{eq:stokes}
+\end{equation}
+
+\item \textbf{Model 2 (Stokes--Oseen):} Oseen mempertahankan sebagian suku inersia melalui linearisasi sehingga gaya hambat menjadi $F_D = 3\pi \mu d v (1 + 3Re/16)$~\cite{singh2012}. Substitusi ke keseimbangan gaya menghasilkan persamaan kuadrat dengan akar positif tertutup:
+\begin{equation}
+v_{t,O} = \frac{8\mu}{3\rho_f d} \left[ \sqrt{1 + \frac{3 Re_S}{4}} - 1 \right]
+\label{eq:oseen}
+\end{equation}
+dengan $Re_S = \rho_f v_S d / \mu$. Ketika $Re_S \to 0$, nilai $v_{t,O} \to v_S$.
+
+\item \textbf{Model 3 (Stokes--Oseen--Fax\'{e}n):} Dalam tabung silinder berdiameter $D$, rasio diameter $\lambda = d/D$ menimbulkan hambatan tambahan dengan faktor koreksi deret Fax\'{e}n $K(\lambda)$~\cite{stokes1851}:
+\begin{equation}
+K(\lambda) = \frac{1}{1 - 2{,}104\lambda + 2{,}089\lambda^3 - 0{,}948\lambda^5}
+\label{eq:faxen}
+\end{equation}
+Dengan mengganti $\mu$ menjadi $\mu K(\lambda)$ pada persamaan Oseen~\cite{tang2016}, kecepatan terminal terkoreksi dinding menjadi:
+\begin{equation}
+v_{t,OW} = \frac{8\mu}{3\rho_f d} \left[ \sqrt{1 + \frac{3 Re_S}{4 K(\lambda)}} - 1 \right]
+\label{eq:oseenwall}
+\end{equation}
+\end{enumerate}
+
+\subsection{Tinjauan Penelitian Terdahulu}
+
+Studi eksperimental dan pemodelan bola jatuh dalam fluida viskos telah dilakukan untuk mengukur viskositas dan menguji batas Hukum Stokes, sebagaimana dirangkum pada Table~\ref{tab:related}.
+
+\begin{table}[htbp]
+\caption{Ringkasan Penelitian Terdahulu}
+\label{tab:related}
+\centering
+\begin{tabular}{|c|p{2.2cm}|p{3.2cm}|p{3.5cm}|}
+\hline
+\textbf{No.} & \textbf{Peneliti} & \textbf{Fluida \& Setup} & \textbf{Hasil Utama} \\
+\hline
+1 & Abboud \& Elbir (2024)~\cite{abboud2024} & Gliserol murni, pelacakan citra Python & Akurasi viskositas dalam galat 6,9\% \\
+\hline
+2 & Singh dkk. (2012)~\cite{singh2012} & Bola baja dalam tabung sempit (silicone oil) & Koreksi viskositas dan dinding perluas rentang ukur \\
+\hline
+3 & Ata\'{\i}de dkk. (1999)~\cite{ataide1999} & 5 tabung vertikal ($0{,}7 < Re < 311$) & Korelasi faktor dinding Newtonian (deviasi $\sim$16\%) \\
+\hline
+4 & J. X. Tang, Rev. Sci. Instrum. (2016)~\cite{tang2016} & Viskometer ball-drop miniatur & Formulasi koreksi dinding Fax\'{e}n fungsi $Re$ dan $d/D$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Metodologi Penelitian}
+
+\subsection{Rancangan dan Perangkat Simulasi}
+
+Penelitian membandingkan Model 1 (Stokes), Model 2 (Stokes--Oseen), dan Model 3 (Stokes--Oseen--Fax\'{e}n) terhadap data acuan Table~2 makalah Singh dkk.~\cite{singh2012} untuk bola baja dalam silicone oil pada $D = 40$; $30$; dan $16{,}5$~mm dengan rentang $d = 4$--$20{,}62$~mm. Implementasi dilakukan memakai Python dengan pustaka NumPy dan SciPy (pencarian akar \texttt{brentq}), Pandas, Plotly/Matplotlib, serta Streamlit untuk antarmuka dashboard interaktif. Skema gaya fisis pada bola dalam tabung ditunjukkan pada Fig.~\ref{fig:scheme}.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.7\columnwidth]{figures/fig1.png}}
+\caption{Skema gaya berat ($W$), gaya apung ($F_b$), dan hambatan viskos ($F_v$) pada bola berdiameter $d$ di dalam tabung berdiameter $D$.}
+\label{fig:scheme}
+\end{figure}
+
+\subsection{Estimasi Parameter Fisis dan Kalibrasi Viskositas}
+
+Karena $\rho_s$, $\rho_f$, dan $\mu$ tidak dilaporkan eksplisit pada teks acuan~\cite{singh2012}, nilai rapat massa diestimasi melalui hitung balik persamaan Stokes dari data viskositas semu $\mu_s$ dan bilangan Reynolds $Re_S$ pada Table~2:
+\begin{equation}
+\rho_s - \rho_f = \frac{18 \mu_s V_t}{g d^2}, \quad \rho_f = \frac{Re_S \cdot \mu_s}{V_t d}
+\label{eq:est}
+\end{equation}
+
+Nilai median seluruh baris menghasilkan $\rho_s \approx 7786$~kg/m$^3$ (ditetapkan untuk simulasi $7800$~kg/m$^3$) dan $\rho_f \approx 974$~kg/m$^3$ (ditetapkan untuk simulasi $973$~kg/m$^3$) dengan $g = 9{,}81$~m/s$^2$. Viskositas dinamis $\mu$ dikalibrasi pada titik dengan $\lambda$ terkecil ($d = 5$~mm, $D = 40$~mm) menggunakan metode \texttt{brentq} sehingga $v_{M3}$ mendekati $V_{t,\mathrm{eksp}}$, menghasilkan $\mu = 0{,}90$~Pa·s (konsisten dengan spesifikasi silicone oil 1000~cSt). Titik kalibrasi ini dikeluarkan dari perhitungan RMSE agar validasi bersifat semi-independen.
+
+\begin{table}[htbp]
+\caption{Parameter Fisis Simulasi}
+\label{tab:params}
+\centering
+\begin{tabular}{|l|c|c|l|}
+\hline
+\textbf{Besaran} & \textbf{Simbol} & \textbf{Nilai Dipakai} & \textbf{Sumber Nilai} \\
+\hline
+Percepatan gravitasi & $g$ & $9{,}81$~m/s$^2$ & Standar \\
+\hline
+Rapat massa bola & $\rho_s$ & $7800$~kg/m$^3$ & Hitung balik Table~2~\cite{singh2012} \\
+\hline
+Rapat massa fluida & $\rho_f$ & $973$~kg/m$^3$ & Hitung balik Table~2~\cite{singh2012} \\
+\hline
+Viskositas dinamis & $\mu$ & $0{,}90$~Pa·s & Kalibrasi titik ($5$; $40$~mm) \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Perbandingan Efek Fisis Ketiga Model}
+\label{tab:effects}
+\centering
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Efek Fisis} & \textbf{Model 1} & \textbf{Model 2} & \textbf{Model 3} \\
+\hline
+Gaya berat \& apung ($\rho_f$) & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\hline
+Hambatan viskos (Stokes) & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\hline
+Koreksi inersia (Oseen) & $\times$ & $\checkmark$ & $\checkmark$ \\
+\hline
+Koreksi dinding (Fax\'{e}n) & $\times$ & $\times$ & $\checkmark$ \\
+\hline
+Pengaruh diameter tabung $D$ & $\times$ & $\times$ & $\checkmark$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Metode Validasi dan Metrik Galat}
+
+Pasangan dengan $d \ge D$ dilewati karena tidak bermakna fisis. Pada $N = 17$ titik non-kalibrasi, dihitung selisih $\Delta V_i = v_{\mathrm{model},i} - V_{t,\mathrm{eksp},i}$ dan galat relatif $\varepsilon_i = (\Delta V_i / V_{t,\mathrm{eksp},i}) \times 100\%$, kemudian diringkas dengan metrik RMSE dan MAPE:
+\begin{equation}
+\mathrm{RMSE} = \sqrt{\frac{1}{N} \sum \Delta V_i^2}, \quad
+\mathrm{MAPE} = \frac{1}{N} \sum |\varepsilon_i|
+\label{eq:metrics}
+\end{equation}
+
+Kinerja model dikelompokkan dalam tiga zona pedoman: zona valid ($\lambda \le 0{,}55$ dan $Re \lesssim 1$), zona transisi, serta zona di luar rentang asimtotik ($\lambda > 0{,}60$ atau $Re \gg 1$).
+
+\subsection{Verifikasi Model}
+
+Verifikasi dilakukan dengan implementasi silang Python dan MATLAB untuk memastikan konsistensi numerik.
+
+\section{Hasil dan Pembahasan}
+
+\subsection{Hasil Simulasi dan Perbandingan terhadap Eksperimen}
+
+Hasil simulasi ketiga model untuk variasi diameter bola pada ketiga ukuran tabung disajikan pada Table~\ref{tab:d40}, Table~\ref{tab:d30}, dan Table~\ref{tab:d165}, serta divisualisasikan pada Fig.~\ref{fig:d40} hingga Fig.~\ref{fig:d165}. Nilai Model 1 dan Model 2 identik untuk semua diameter tabung karena keduanya mengasumsikan fluida tak terbatas.
+
+\begin{table*}[htbp]
+\caption{Hasil Simulasi Kecepatan Terminal untuk Tabung $D = 40$~mm (Satuan Kecepatan m/s)}
+\label{tab:d40}
+\centering
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+\hline
+\textbf{$d$ (mm)} & $\boldsymbol{\lambda}$ & \textbf{Re} & $\boldsymbol{V_{t,\mathrm{eksp}}}$ & \textbf{M1} & \textbf{M2} & \textbf{M3} & $\boldsymbol{\varepsilon_1}$ & $\boldsymbol{\varepsilon_2}$ & $\boldsymbol{\varepsilon_3}$ \\
+\hline
+5* & 0,125 & 0,386 & 0,072 & 0,10335 & 0,09433 & 0,07142 & +43,5\% & +31,0\% & $-$0,81\% \\
+\hline
+7 & 0,175 & 0,850 & 0,123 & 0,20257 & 0,16428 & 0,11232 & +64,7\% & +33,6\% & $-$8,68\% \\
+\hline
+9 & 0,225 & 1,416 & 0,171 & 0,33486 & 0,23452 & 0,14550 & +95,8\% & +37,1\% & $-$14,91\% \\
+\hline
+11 & 0,275 & 2,004 & 0,215 & 0,50023 & 0,29981 & 0,16849 & +132,7\% & +39,4\% & $-$21,63\% \\
+\hline
+14,28 & 0,357 & 2,865 & 0,258 & 0,84302 & 0,39390 & 0,18559 & +226,8\% & +52,7\% & $-$28,07\% \\
+\hline
+17,45 & 0,436 & 3,464 & 0,272 & 1,25890 & 0,47173 & 0,18361 & +362,8\% & +73,4\% & $-$32,50\% \\
+\hline
+20,62 & 0,516 & 3,816 & 0,250 & 1,75780 & 0,53980 & 0,17117 & +603,1\% & +115,9\% & $-$31,53\% \\
+\hline
+\multicolumn{10}{|l|}{\footnotesize *Titik kalibrasi ($d = 5$~mm, $D = 40$~mm, $\varepsilon_3 = -0{,}81\%$), dikeluarkan dari perhitungan RMSE gabungan.} \\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{table*}[htbp]
+\caption{Hasil Simulasi Kecepatan Terminal untuk Tabung $D = 30$~mm (Satuan Kecepatan m/s)}
+\label{tab:d30}
+\centering
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+\hline
+\textbf{$d$ (mm)} & $\boldsymbol{\lambda}$ & \textbf{Re} & $\boldsymbol{V_{t,\mathrm{eksp}}}$ & \textbf{M1} & \textbf{M2} & \textbf{M3} & $\boldsymbol{\varepsilon_1}$ & $\boldsymbol{\varepsilon_2}$ & $\boldsymbol{\varepsilon_3}$ \\
+\hline
+5 & 0,167 & 0,346 & 0,065 & 0,10335 & 0,09433 & 0,06395 & +59,0\% & +45,1\% & $-$1,61\% \\
+\hline
+7 & 0,233 & 0,722 & 0,103 & 0,20257 & 0,16428 & 0,09544 & +96,7\% & +59,5\% & $-$7,34\% \\
+\hline
+9 & 0,300 & 1,136 & 0,134 & 0,33486 & 0,23452 & 0,11675 & +149,9\% & +75,0\% & $-$12,87\% \\
+\hline
+11 & 0,367 & 1,508 & 0,152 & 0,50023 & 0,29981 & 0,12682 & +229,1\% & +97,2\% & $-$16,57\% \\
+\hline
+14,28 & 0,476 & 1,920 & 0,156 & 0,84302 & 0,39390 & 0,12436 & +440,4\% & +152,5\% & $-$20,28\% \\
+\hline
+17,45 & 0,582 & 2,112 & 0,126 & 1,25890 & 0,47173 & 0,11196 & +899,1\% & +274,4\% & $-$11,14\% \\
+\hline
+20,62 & 0,687 & 2,357 & 0,077 & 1,75780 & 0,53980 & 0,10575 & +2182,9\% & +601,0\% & +37,34\% \\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{table*}[htbp]
+\caption{Hasil Simulasi Kecepatan Terminal untuk Tabung $D = 16{,}5$~mm (Satuan Kecepatan m/s)}
+\label{tab:d165}
+\centering
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+\hline
+\textbf{$d$ (mm)} & $\boldsymbol{\lambda}$ & \textbf{Re} & $\boldsymbol{V_{t,\mathrm{eksp}}}$ & \textbf{M1} & \textbf{M2} & \textbf{M3} & $\boldsymbol{\varepsilon_1}$ & $\boldsymbol{\varepsilon_2}$ & $\boldsymbol{\varepsilon_3}$ \\
+\hline
+5 & 0,303 & 0,224 & 0,041 & 0,10335 & 0,09433 & 0,04147 & +152,1\% & +130,1\% & +1,15\% \\
+\hline
+7 & 0,424 & 0,364 & 0,051 & 0,20257 & 0,16428 & 0,04814 & +297,2\% & +222,1\% & $-$5,61\% \\
+\hline
+9 & 0,545 & 0,438 & 0,044 & 0,33486 & 0,23452 & 0,04505 & +661,0\% & +433,0\% & +2,40\% \\
+\hline
+11 & 0,667 & 0,498 & 0,028 & 0,50023 & 0,29981 & 0,04185 & +1686,5\% & +970,8\% & +49,45\% \\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{figures/fig2.png}}
+\caption{Perbandingan kecepatan terminal $V_t$ terhadap diameter bola $d$ untuk $D = 40$~mm.}
+\label{fig:d40}
+\end{figure}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{figures/fig3.png}}
+\caption{Perbandingan kecepatan terminal $V_t$ terhadap diameter bola $d$ untuk $D = 30$~mm.}
+\label{fig:d30}
+\end{figure}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{figures/fig4.png}}
+\caption{Perbandingan kecepatan terminal $V_t$ terhadap diameter bola $d$ untuk $D = 16{,}5$~mm.}
+\label{fig:d165}
+\end{figure}
+
+Grafik pada ketiga diameter tabung menunjukkan pola konsisten: Model 1 dan Model 2 meningkat secara monoton terhadap diameter bola $d$, sedangkan data eksperimen dan Model 3 mencapai nilai puncak lalu menurun akibat dominasi efek hambatan dinding tabung. Puncak eksperimen terjadi pada $d = 17{,}45$~mm ($0{,}272$~m/s) untuk $D = 40$~mm, $d = 14{,}28$~mm ($0{,}156$~m/s) untuk $D = 30$~mm, dan $d = 7$~mm ($0{,}051$~m/s) untuk $D = 16{,}5$~mm. Model 3 mereproduksi bentuk non-monoton, tetapi puncaknya bergeser ke $d$ yang lebih kecil dan nilainya lebih rendah.
+
+\subsection{Verifikasi Hasil Simulasi Python dengan Analisis Kuantitatif MATLAB}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.75\columnwidth]{figures/fig5.png}}
+\caption{Perbandingan hasil analisis kuantitatif MATLAB dan simulasi Python.}
+\label{fig:verify}
+\end{figure}
+
+Verifikasi bertujuan memastikan bahwa hasil perhitungan tidak bergantung pada platform: dengan formulasi dan parameter yang sama, perhitungan yang benar memberi angka yang sama di mana pun dijalankan. Ketiga model diimplementasikan secara independen di Python dan MATLAB, lalu dibandingkan pada 24 kasus untuk Model 1 dan 2 serta 22 kasus untuk Model 3. Keluaran kedua implementasi identik hingga 17 digit signifikan (selisih nol). Keluaran juga konsisten dengan angka pada Table~\ref{tab:d40}--\ref{tab:d165} dalam batas pembulatan angka tabel: selisih relatif $0{,}0001$--$0{,}012\%$, dengan seluruh 54 pasangan (18 per model) tidak melebihi setengah digit terakhir. Selain itu, kecepatan hasil Model 2 dan 3 disubstitusikan kembali ke keseimbangan gaya dengan residu sekitar $10^{-16}$, sehingga solusi tertutup~\eqref{eq:oseen} dan~\eqref{eq:oseenwall} memenuhi persamaan asalnya. Karena kedua implementasi memakai formulasi yang sama, verifikasi ini menunjukkan bahwa kode benar, bukan bahwa rumusnya benar. Kesesuaian rumus terhadap data eksperimen dinilai pada validasi ini.
+
+\subsection{Evaluasi Kuantitatif RMSE dan MAPE}
+
+\begin{table}[htbp]
+\caption{Rekapitulasi RMSE dan MAPE pada Titik Non-Kalibrasi}
+\label{tab:rmse}
+\centering
+\begin{tabular}{|l|c|c|c|c|c|c|c|}
+\hline
+\textbf{Kelompok data} & \textbf{N} & \textbf{RMSE M1} & \textbf{RMSE M2} & \textbf{RMSE M3} & \textbf{MAPE M1} & \textbf{MAPE M2} & \textbf{MAPE M3} \\
+\hline
+$D = 40$~mm & 6 & 0,786 & 0,161 & 0,0608 & 247,6\% & 58,7\% & 22,9\% \\
+\hline
+$D = 30$~mm & 7 & 0,824 & 0,247 & 0,0208 & 579,6\% & 186,4\% & 15,3\% \\
+\hline
+$D = 16{,}5$~mm & 4 & 0,289 & 0,177 & 0,0071 & 699,2\% & 439,0\% & 14,7\% \\
+\hline
+\textbf{Gabungan} & 17 & 0,719 & 0,204 & 0,0387 & 490,6\% & 200,8\% & 17,8\% \\
+\hline
+\end{tabular}
+\end{table}
+
+Model 3 mencatat RMSE dan MAPE terkecil pada seluruh kelompok data. Pada 17 titik non-kalibrasi gabungan, RMSE Model 3 ($0{,}0387$~m/s) sekitar $18{,}6$ kali lebih rendah dibandingkan Model 1 ($0{,}719$~m/s) dan $5{,}3$ kali lebih rendah dibandingkan Model 2 ($0{,}204$~m/s), dengan penurunan MAPE dari $490{,}6\%$ menjadi $17{,}8\%$.
+
+\subsection{Pembahasan Penyimpangan Model dan Ketidakpastian}
+
+\begin{enumerate}
+\item \textbf{Model 1 (Stokes):} Menyimpang paling ekstrem ($+43{,}5\%$ hingga $+2182{,}9\%$) karena gaya hambat hanya linear terhadap $v$ sehingga $v_S$ tumbuh sebanding $d^2$ tanpa batas dan mengabaikan efek dinding maupun inersia.
+
+\item \textbf{Model 2 (Stokes--Oseen):} Koreksi inersia menekan galat terhadap Model 1, namun tanpa faktor dinding prediksinya tetap meleset jauh pada tabung sempit $D = 16{,}5$~mm (MAPE $439{,}0\%$).
+
+\item \textbf{Model 3 dan Batas Validitas:} Pada $Re$ dan $\lambda$ kecil, galat Model 3 berada di bawah $9\%$ (maksimum $8{,}68\%$), bahkan tetap akurat pada $D = 16{,}5$~mm hingga $d = 9$~mm ($\lambda = 0{,}545$; galat $+2{,}40\%$). Pada $Re \gtrsim 1$ dengan $\lambda$ moderat, galat cenderung negatif (underprediction) karena suku inersia Oseen tumbuh lebih cepat dibanding hambatan aktual. Sebaliknya, pada rasio diameter ekstrem $\lambda \ge 0{,}667$ ($d = 20{,}62$~mm pada $D = 30$~mm dan $d = 11$~mm pada $D = 16{,}5$~mm), galat berbalik positif ($+37{,}34\%$ dan $+49{,}45\%$) karena ekspansi deret Fax\'{e}n melewati batas konvergensi asimtotiknya.
+
+\item \textbf{Ketidakpastian Parameter:} Karena $\mu$ dikalibrasi ($v \propto 1/\mu$), ketidakpastian viskositas sebesar $\pm 5\%$ berimbas langsung sekitar $\pm 5\%$ pada prediksi kecepatan. Selain itu, pelaporan data acuan hingga tiga desimal ($\pm 0{,}0005$~m/s) membuat galat kecil seperti $0{,}81\%$ dan $1{,}15\%$ berada dalam batas pembulatan pengukuran.
+\end{enumerate}
+
+\subsection{Verifikasi Dashboard Interaktif}
+
+Dashboard berbasis Streamlit diuji pada titik $d = 5$~mm dan $D = 40$~mm dan menghasilkan keluaran identik dengan skrip simulasi ($v_{M1} = 0{,}10335$~m/s; $v_{M2} = 0{,}09433$~m/s; $v_{M3} = 0{,}07142$~m/s), lengkap dengan diagnostik $Re$, $C_D$, peringatan batas asimtotik, serta grafik perbandingan otomatis (Fig.~\ref{fig:dash1} dan Fig.~\ref{fig:dash2}).
+
+\subsection{Aplikasi Instrumentasi: Viskometer Bola Jatuh}
+
+Pemetaan Sistem Ukur Viskometer bola jatuh mengukur viskositas secara tidak langsung: bola berukuran dan berdensitas diketahui dijatuhkan dalam tabung vertikal, kecepatan terminal $V_t = s/t$ ditentukan dari jarak antar dua tanda dan waktu tempuh, lalu viskositas dihitung menggunakan model hambatan. Model pada Bagian~II berperan sebagai fungsi transfer instrumen, sebagaimana dipetakan pada Table~\ref{tab:instr}.
+
+\begin{table}[htbp]
+\caption{Pemetaan Komponen Instrumen}
+\label{tab:instr}
+\centering
+\begin{tabular}{|l|p{3.5cm}|p{3.5cm}|}
+\hline
+\textbf{Komponen} & \textbf{Pada penelitian ini} & \textbf{Contoh implementasi di literatur} \\
+\hline
+Besaran terukur & Kecepatan terminal $V_t = s/t$ & \\
+\hline
+Besaran keluaran & Viskositas dinamis $\mu$ & \\
+\hline
+Sensor & Gerbang waktu infrared atau pelacakan video & Arduino dan infrared; YOLOv3; pelacakan citra~\cite{sanongkhun2026} \\
+\hline
+Pengolahan sinyal & Deteksi waktu start-stop atau pelacakan posisi & \\
+\hline
+Fungsi transfer & Model 1, 2, dan 3 (Persamaan~\eqref{eq:stokes},~\eqref{eq:oseen},~\eqref{eq:oseenwall}) & \\
+\hline
+Kalibrasi & Satu titik, $d = 5$~mm dan $D = 40$~mm & -- \\
+\hline
+Evaluasi kinerja & RMSE, MAPE, galat relatif & \\
+\hline
+Antarmuka & Dashboard interaktif & -- \\
+\hline
+\end{tabular}
+\end{table}
+
+Sensor dapat berupa pewaktu inframerah berbasis mikrokontroler yang memulai dan menghentikan pengukuran secara otomatis, maupun sistem pelacakan video; metode pelacakan berbasis pembelajaran mesin tercatat mampu mencapai hasil yang valid. Penelitian ini berfokus pada evaluasi fungsi transfernya tanpa membangun perangkat keras sensor fisik~\cite{sanongkhun2026,delina2023}.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{figures/fig6.png}}
+\caption{Antarmuka dashboard interaktif: panel pengaturan parameter fisis dan diagnostik model.}
+\label{fig:dash1}
+\end{figure}
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{figures/fig7.png}}
+\caption{Antarmuka dashboard interaktif: grafik perbandingan kecepatan terminal dan uji linearitas.}
+\label{fig:dash2}
+\end{figure}
+
+\section{Kesimpulan dan Saran}
+
+\subsection{Kesimpulan}
+
+\begin{enumerate}
+\item Kecepatan terminal bola jatuh dalam fluida viskos telah dirumuskan dalam bentuk analitik tertutup untuk model Stokes, Stokes--Oseen, dan Stokes--Oseen dengan koreksi dinding deret Fax\'{e}n.
+
+\item Estimasi hitung balik dari data acuan menghasilkan $\rho_s = 7800$~kg/m$^3$ dan $\rho_f = 973$~kg/m$^3$, sedangkan kalibrasi satu titik ($d = 5$~mm, $D = 40$~mm) menghasilkan $\mu = 0{,}90$~Pa·s dengan validasi semi-independen.
+
+\item Dari 17 titik non-kalibrasi, Model 3 memberikan performa terbaik dengan RMSE gabungan $0{,}0387$~m/s ($18{,}6$ kali lebih kecil daripada Stokes) dan MAPE $17{,}8\%$.
+
+\item Hukum Stokes menyimpang tajam pada bola besar di tabung sempit karena memprediksi kenaikan kecepatan kuadratik tanpa puncak, sedangkan koreksi Fax\'{e}n akurat selama $Re \lesssim 1$ dan $\lambda < 0{,}60$.
+
+\item Dashboard interaktif berbasis Python berhasil dibangun dan terverifikasi konsisten dengan hasil skrip simulasi.
+\end{enumerate}
+
+\subsection{Saran}
+
+Penelitian lanjutan disarankan menggunakan fluida dengan viskositas, rapat massa, dan temperatur terukur langsung agar validasi bersifat independen penuh, mengintegrasikan korelasi hambatan rentang luas (seperti Schiller--Naumann) serta suku interaksi inersia--dinding untuk rezim $Re > 1$ dan $\lambda > 0{,}60$, serta menambahkan fitur unggah data eksperimen pengguna pada dashboard.
+
+\begin{thebibliography}{00}
+\bibitem{stokes1851} G. G. Stokes, ``On the effect of the internal friction of fluids on the motion of pendulums,'' \textit{Trans. Cambridge Philos. Soc.}, vol.~9, pt.~II, pp.~8--106, 1851.
+
+\bibitem{singh2012} A. V. Singh, L. Sharma, and P. Gupta-Bhaya, ``Studies on falling ball viscometry,'' arXiv:1202.1400 [physics.flu-dyn], Feb.~2012, doi: 10.48550/arXiv.1202.1400.
+
+\bibitem{abboud2024} K. Abboud and B. Elbir, ``Calculating the dynamic viscosity of a fluid using image processing of a falling ball,'' \textit{J. Emerg. Investig.}, Oct.~2024, doi: 10.59720/23-198.
+
+\bibitem{ataide1999} C. H. Ata\'{\i}de, F. A. R. Pereira, and M. A. S. Barrozo, ``Wall effects on the terminal velocity of spherical particles in Newtonian and non-Newtonian fluids,'' \textit{Braz. J. Chem. Eng.}, vol.~16, no.~4, pp.~387--394, Dec.~1999, doi: 10.1590/S0104-66321999000400007.
+
+\bibitem{tang2016} J. X. Tang, ``Measurements of fluid viscosity using a miniature ball drop device,'' \textit{Rev. Sci. Instrum.}, vol.~87, no.~5, Art.~no.~054301, May~2016, doi: 10.1063/1.4948314.
+
+\bibitem{sanongkhun2026} J. Sanongkhun, E. Martwong, D. Naenkieng, and A. Hayeeuma, ``A low-cost Arduino-based falling-ball viscometer as an educational apparatus for physics laboratories,'' \textit{Physics}, vol.~8, no.~3, Art.~no.~65, Sep.~2026, doi: 10.3390/physics8030065.
+
+\bibitem{delina2023} M. Delina, D. S. S. P. Anugrah, A. M. Hussaan, A. F. Harlastputra, P. F. Akbar, and P. Renaldi, ``Optimizing viscosity measurement: An automated solution with YOLOv3,'' \textit{J. Phys.: Conf. Ser.}, vol.~2596, no.~1, Art.~no.~012022, 2023, doi: 10.1088/1742-6596/2596/1/012022.
+\end{thebibliography}
+
+\end{document}
